@@ -1,0 +1,36 @@
+model,seed,macro_f1,accuracy,balanced_acc,features,params
+Majority class,0,0.18592190252495597,0.5919607384903015,0.25,none / year,
+Stratified random,0,0.2502138346834807,0.48726337929422764,0.2502430405691504,none / year,
+Year lookup rule,0,0.5536631392054989,0.7854638934330451,0.5356798322834367,none / year,
+Majority class,1,0.18592190252495597,0.5919607384903015,0.25,none / year,
+Stratified random,1,0.24580451725267802,0.4903014723066137,0.24588505553195372,none / year,
+Year lookup rule,1,0.5684820151343676,0.791306379995326,0.5564009342030992,none / year,
+Majority class,2,0.18596800234845148,0.5921944379527927,0.25,none / year,
+Stratified random,2,0.2541244585714732,0.4931058658565085,0.2542355873055984,none / year,
+Year lookup rule,2,0.5532888869802778,0.7875671885954663,0.5362019289729243,none / year,
+Majority class,3,0.18596800234845148,0.5921944379527927,0.25,none / year,
+Stratified random,3,0.23673998276556152,0.47137181584482357,0.23667145198241796,none / year,
+Year lookup rule,3,0.5736352985844945,0.7936433746202384,0.5555300586080876,none / year,
+Majority class,4,0.18596800234845148,0.5921944379527927,0.25,none / year,
+Stratified random,4,0.2564868279859247,0.4893666744566488,0.2566404993194307,none / year,
+Year lookup rule,4,0.5604268311465367,0.7870997896704838,0.5458732130900505,none / year,
+Logistic regression,0,0.37796803494863046,0.6611357793877074,0.35956907788326586,without year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,0,0.38021421731618144,0.6510867025005842,0.35937568470723824,without year,"{'clf__class_weight': None, 'clf__max_depth': 20, 'clf__min_samples_leaf': 1}"
+Logistic regression,1,0.38319541981237254,0.6478149100257069,0.36205527094203566,without year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,1,0.4042346542346542,0.6457116148632858,0.37611218427268345,without year,"{'clf__class_weight': None, 'clf__max_depth': None, 'clf__min_samples_leaf': 5}"
+Logistic regression,2,0.35557966121702916,0.6382332320635663,0.34058134632531606,without year,"{'clf__C': 1, 'clf__class_weight': None}"
+Decision tree,2,0.38292928540617366,0.6382332320635663,0.36106694620483204,without year,"{'clf__class_weight': None, 'clf__max_depth': None, 'clf__min_samples_leaf': 5}"
+Logistic regression,3,0.3823850096745063,0.6564617901378826,0.3622078779283655,without year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,3,0.3940612359407268,0.6606683804627249,0.37238233216276034,without year,"{'clf__class_weight': None, 'clf__max_depth': None, 'clf__min_samples_leaf': 20}"
+Logistic regression,4,0.3746278393143553,0.6445431175508296,0.356159223542326,without year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,4,0.38637573118921104,0.6457116148632858,0.36507554037609574,without year,"{'clf__class_weight': None, 'clf__max_depth': None, 'clf__min_samples_leaf': 20}"
+Logistic regression,0,0.5870137824950421,0.7983173638700631,0.5609556050824622,with year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,0,0.6385440923662852,0.800186959569993,0.5961160270578539,with year,"{'clf__class_weight': None, 'clf__max_depth': 20, 'clf__min_samples_leaf': 1}"
+Logistic regression,1,0.6064914690369381,0.8043935498948352,0.5834507513505736,with year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,1,0.6830471036633913,0.8022902547324141,0.6444625901529127,with year,"{'clf__class_weight': None, 'clf__max_depth': 20, 'clf__min_samples_leaf': 1}"
+Logistic regression,2,0.6103782291303763,0.7945781724702033,0.5733728462426416,with year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,2,0.6200602965485237,0.7922411778452909,0.5922838031925612,with year,"{'clf__class_weight': None, 'clf__max_depth': 20, 'clf__min_samples_leaf': 5}"
+Logistic regression,3,0.6424927521315723,0.8111708343070811,0.6105766264187447,with year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,3,0.6702747933711524,0.8074316429072214,0.6642631734166564,with year,"{'clf__class_weight': None, 'clf__max_depth': None, 'clf__min_samples_leaf': 1}"
+Logistic regression,4,0.5801359756359483,0.7987847627950456,0.5608530931635274,with year,"{'clf__C': 10, 'clf__class_weight': None}"
+Decision tree,4,0.6412041223198215,0.7978499649450806,0.5936136768744196,with year,"{'clf__class_weight': None, 'clf__max_depth': None, 'clf__min_samples_leaf': 1}"

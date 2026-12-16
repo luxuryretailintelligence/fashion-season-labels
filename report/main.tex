@@ -1,0 +1,397 @@
+\documentclass[preprint,3p,11pt]{elsarticle}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,graphicx,xurl,tikz}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{figures/}}
+\input{details}
+\setlength{\belowcaptionskip}{5pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\journal{Electronic Commerce Research and Applications}
+\begin{document}
+\begin{frontmatter}
+\title{How seasonal are fashion catalogue labels? Colour, article type and season prediction in 44,446 product records\tnoteref{t1}}
+\tnotetext[t1]{Prepared for submission to: Electronic Commerce Research and Applications. COMP6601 Final Project Report, instructor Dr. Hamza Zidoum.}
+\author{\StudentName\corref{cor1}}
+\ead{\StudentEmail}
+\cortext[cor1]{Corresponding author.}
+\affiliation{organization={Department of Computer Science, College of Science, Sultan Qaboos University},city={Muscat},country={Oman}}
+\begin{abstract}
+Online fashion shops use a season label to sort, filter and promote products, so a missing or wrong label hides an item from shoppers. Little is known about how much the other catalogue fields say about this label, or whether the label itself is stable over time. This study analysed the public Fashion Product Images catalogue, which holds 44,446 records, and focused on 21,393 Apparel items. Associations were measured with the bias-corrected Cram\'er's V and adjusted residuals, yearly colour trends with over-dispersed logistic regression, and season prediction with a decision tree and a multinomial logistic regression. Products that share a name were never split between training and test data. Colour was only weakly associated with season ($V=0.07$), below the practical threshold of 0.10, although the p-value was close to zero. Article type was clearly associated ($V=0.26$), and more strongly for women than for men. No colour trend survived correction for multiple tests. Without the catalogue year, the decision tree reached a macro-F1 of $0.390\pm0.010$, against 0.186 for the majority class. Adding the year raised it to $0.651\pm0.026$, but this gain disappeared on unseen years. The season label therefore follows the cataloguing year more closely than the product. Automatic filling is useful within known years and with human review of uncertain cases, but such a model should not be trusted on a new collection without new labels.
+\end{abstract}
+\begin{keyword}
+e-commerce metadata \sep data quality \sep Cram\'er's V \sep label imputation \sep macro-F1 \sep data leakage
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}
+\label{sec:intro}
+A shopper who filters an online store by ``Winter'' sees only the products that carry this label. If the season field of a jacket is empty or wrong, the jacket is in stock but cannot be found. Season labels also feed recommendation lists, discount planning and stock reports. Fashion demand is hard to forecast because product life is short and tastes change quickly \cite{swaminathan2024,anitha2025}, so teams depend on the product attributes that they do have. The quality of these attributes is a practical concern, not a detail.
+
+Incomplete attributes are common in large catalogues. At the fashion retailer ASOS, for example, the customer-segment attribute was missing for 75\% of the historical dresses \cite{cardoso2018}. Work on the Rakuten marketplace describes attribute information as often incomplete or absent \cite{delacomble2022}, and new products usually arrive with no attribute values at all \cite{gong2024}. Filling these fields by hand is slow, because thousands of items enter a large catalogue every week. The people who carry this cost are catalogue managers, who must check the labels, and merchandisers, who plan collections from them.
+
+Two questions come before any automatic solution. The first is whether the other fields carry information about the season. It is easy to assume that they do: dark colours and sweaters suggest winter, while white and shorts suggest summer. Consumer studies support part of this view. Colour preferences shift between seasons \cite{schloss2017}, and sales records show that weather changes the colours that people buy \cite{chu2025}. A catalogue, however, records what a shop lists, and not what people prefer or buy. The second question is whether the season label means the same thing in every year. If the labelling practice changes, a model can learn the practice instead of the product.
+
+Existing studies leave both questions open. Research on attribute prediction mostly uses images and text, and reports accuracy for attributes that can be seen, such as category, sleeve or colour. Season is rarely studied alone. Research on colour trends works with runway or magazine images, and not with the structured fields of a retail catalogue. We found no study of this public dataset that measured the strength of the association between season and the other fields, or that tested whether season prediction survives a change of year.
+
+\textbf{Research objective.} This paper asks how strongly colour and article type are associated with the season label of catalogue items, and whether these fields are enough to fill in a missing label reliably. The objective is divided into five research questions, each with a hypothesis that can be rejected:
+\begin{itemize}
+\item \textbf{RQ1 (colour).} Is base colour associated with season? \emph{H1:} the association is of practical size, $V\geq 0.10$.
+\item \textbf{RQ2 (article type).} Is article type associated with season? \emph{H2:} $V\geq 0.10$, and larger than for colour.
+\item \textbf{RQ3 (subgroups).} Do these associations differ by gender or usage? \emph{H3:} at least one difference in $V$ has a 95\% interval that excludes zero.
+\item \textbf{RQ4 (trend).} Did the share of any colour change steadily over the catalogue years? \emph{H4:} at least one colour has a yearly odds ratio outside 0.91--1.10 that remains significant after correction for multiple tests.
+\item \textbf{RQ5 (prediction).} Can a model predict the season from the other fields better than simple baselines, and does a decision tree differ from logistic regression? \emph{H5:} both models exceed the majority-class macro-F1 on held-out products.
+\end{itemize}
+
+\textbf{Contributions.} The paper makes four contributions that a reader can check in the repository:
+\begin{enumerate}
+\item an effect-size analysis of season against colour and article type, with the cells that drive each result;
+\item evidence that the season label is tied to the catalogue year ($V=0.58$) more than to any product attribute that was tested;
+\item a leakage-controlled comparison of a decision tree, logistic regression and three baselines, with an explicit test on unseen years;
+\item a single notebook that reproduces every number and data figure from the raw file.
+\end{enumerate}
+
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:data} describes the data, Sections~\ref{sec:method} and \ref{sec:setup} give the methods and the setup, Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses them, and Section~\ref{sec:conclusion} concludes.
+
+\section{Related work}
+\label{sec:related}
+\subsection{Filling in product attributes}
+The closest practical work predicts missing attributes in shop catalogues. Cardoso et al.\ \cite{cardoso2018} trained a multi-task neural network on ASOS images and descriptions, and used it to complete attributes for a recommender system. Arslan et al.\ \cite{arslan2019} predicted the attributes of fashion items from images and titles as a sequence. De la Comble et al.\ \cite{delacomble2022} combined image and text encoders for marketplace products, and Parekh et al.\ \cite{parekh2021} extracted fine-grained visual attributes from seller photographs in the Flipkart catalogue. A later study from the same company added multi-scale image features \cite{parekh2023}. Gong and Eldardiry \cite{gong2024} addressed products whose attribute values were never seen in training. The survey by Cheng et al.\ \cite{cheng2021} places attribute recognition among the main tasks of fashion image analysis.
+
+The inputs of these systems follow the same order as their cost. Titles and descriptions are cheap to process but often short or written by sellers. Images hold more detail, but they must be downloaded, stored and encoded for every item. Structured fields, such as article type and colour, are already in the database and need no extra processing. It is therefore reasonable to ask first what these fields can do alone, and to add images only if they are not enough. This step is usually skipped in the literature, and the structured fields appear as targets and not as inputs.
+
+These systems are powerful, but they share two limits for our purpose. They need images or long text and considerable computing power, and they concentrate on attributes that are visible in the product. A season label is partly a business decision, so it may not be visible at all. High average accuracy over many attributes does not show whether season can be recovered.
+
+\subsection{Colour, season and trends}
+A second group of studies looks at colour over time. Seiler and Rumpel \cite{seiler2023} extracted the colours of magazine covers from 2000 to 2022 and modelled their change as collective behaviour driven by boredom. Zhao et al.\ \cite{zhao2024} detected garments in 32,702 catwalk images to describe trends, and Lai et al.\ \cite{lai2024} used pixel-level recognition to build clothing palettes from street photographs. On the consumer side, Schloss et al.\ \cite{schloss2017} asked the same people to rate colours in four seasons, and found that autumn preferences differed most from the rest. Chu et al.\ \cite{chu2025} studied more than three million purchases in 99 Italian stores and linked warm and humid weather to cooler colours. Oh \cite{oh2024} used a classification and regression tree to explain searches for winter clothing from weather and calendar variables.
+
+The methods in this group also differ in what they count as a colour. Image studies measure colour on a continuous scale and then group similar shades, so their results depend on lighting, background and the number of groups. A catalogue uses names that a person has chosen, such as ``navy blue'' or ``maroon''. Names are less precise, but they are what a shopper selects in a filter, and they make it possible to test an association with standard tables.
+
+This work shows that colour and season are related in preference, sales and search data. Its limit is the unit of analysis. None of these studies examines the label that a retailer attaches to a product, and trend results are usually descriptive, without a formal test or a correction for the many colours compared.
+
+\subsection{Forecasting and reliable evaluation}
+A third group concerns forecasting and the way models are judged. Reviews of fashion demand forecasting describe a move from statistical to learning-based models and stress the problem of new products with no history \cite{swaminathan2024,anitha2025,avogaro2025}. That problem resembles ours: a label must be assigned to an item from a new collection. Kapoor and Narayanan \cite{kapoor2023} found leakage in studies from 17 fields and showed that complex models can lose their advantage over logistic regression once it is removed. Opitz \cite{opitz2024} argued that the choice of metric must be justified, which matters when one class is rare. Northcutt et al.\ \cite{northcutt2021} showed that dataset labels themselves contain errors that can be estimated. The limit of this group is that its advice is general; it has not been applied to season labels.
+
+\subsection{Position of this study}
+Table~\ref{tab:related} compares the main studies. Metrics are not comparable across rows, because tasks and data differ, so the last column states the finding and not a ranking. Li et al.\ \cite{li2020} used the same public catalogue as this paper, but classified images into product categories and did not study season. Our study differs in three ways. It uses only structured fields, which every catalogue has. It reports effect sizes before any model is trained. It tests prediction on products and on years that the model has not seen.
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Related studies compared with this work. ``Season'' shows whether the study examined the relation between season and product attributes.}
+\label{tab:related}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.35cm}L>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.9cm}Lc@{}}
+\toprule
+Study & Data & Method & Metric & Main result & Season\\
+\midrule
+Cardoso et al.\ \cite{cardoso2018} & ASOS catalogue & Multi-task neural network & Classification, ranking & Missing attributes filled at scale & No\\
+Li et al.\ \cite{li2020} & Same catalogue as ours, 44,424 rows & Convolutional networks & Accuracy & Product categories classified from images & No\\
+Parekh et al.\ \cite{parekh2021} & Flipkart fashion images & Multi-task attention network & Attribute-level score & Improvement over the baseline & No\\
+Seiler and Rumpel \cite{seiler2023} & Magazine covers, 2000--2022 & Agent-based simulation & Comparison with real covers & Colours change and cycle & No\\
+Zhao et al.\ \cite{zhao2024} & 32,702 catwalk images & Instance segmentation & Detection, trend share & Trend items identified & Partly\\
+Chu et al.\ \cite{chu2025} & 3.18 million purchases & Analysis of store sales and weather & Direction of effect & Weather shifts colour choice & Partly\\
+Oh \cite{oh2024} & Search and weather data, 2008--2020 & Decision tree & Importance & Cold weather raises winter searches & Yes\\
+\textbf{This work} & 44,446 catalogue records & Cram\'er's V, logistic regression, decision tree & $V$, odds ratio, macro-F1 & Season follows year more than product & \textbf{Yes}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Data}
+\label{sec:data}
+\subsection{Source and content}
+The data are the metadata file \texttt{styles.csv} of the Fashion Product Images Dataset, published on Kaggle by Aggarwal \cite{aggarwal2019} and accessed in December 2026. It describes products of an Indian online fashion store. Each row is one product with ten fields: an identifier, gender, master category, sub-category, article type, base colour, season, year, usage and display name. Only this table was used; the product images were not needed. The repository does not redistribute the file, and its README explains how to obtain it from the original page under the terms given there. The data describe products and contain no personal information, so ethics approval was not required.
+
+\subsection{Size, range and missing values}
+The file contains 44,446 records. A default CSV reader returns fewer, because 22 product names contain an unquoted comma. Li et al.\ \cite{li2020} reported 44,424 rows, which is exactly this difference. We re-joined the broken names and lost no record. All identifiers are unique. The catalogue has 46 colours, 143 article types and years from 2007 to 2019.
+
+Missing values are few. Season is missing in 21 records, base colour in 15, year in 1, usage in 317 and product name in 7; the other fields are complete. The missing seasons are not scattered at random: 20 of the 21 are sports shoes from 2011. This is a typical data-entry gap, in which one batch was loaded without a label.
+
+In the whole catalogue the target is distributed as 21,476 Summer (48.4\%), 11,445 Fall (25.8\%), 8,519 Winter (19.2\%) and 2,985 Spring items (6.7\%).
+
+\subsection{Study population and cleaning}
+The main analysis was limited to Apparel, for two reasons. Season has a clear meaning for clothing, while a watch or a perfume can be sold all year. The categories also have different label patterns: 2,366 of the 2,985 Spring items are personal-care products, so a pooled analysis would mostly separate categories. The whole catalogue was kept as a robustness check.
+
+Each cleaning step had a stated reason:
+\begin{itemize}
+\item \textbf{Missing key fields.} Of 21,400 Apparel records, 7 lacked a colour, season or year and were removed, which left 21,393. Values were not imputed, because season is the target and the loss is 0.03\%.
+\item \textbf{Missing usage.} These records were kept with the value ``Unknown'', because the gap may itself carry information.
+\item \textbf{Rare categories.} For the association tests, a colour or article type was kept only if it held at least 1\% of Apparel records. This rule avoids tables with many nearly empty cells. It kept 16 of 42 colours (93.3\% of records) and 18 of 58 article types (91.7\%).
+\item \textbf{Repeated listings.} Product names repeat: 8,757 records share their name with at least one other record. They are real listings, often colour or size variants, so they were kept. They are not independent, however, and were therefore resampled and split as groups. There are 15,370 distinct names.
+\end{itemize}
+The numeric fields are only the identifier and the year, so no outlier treatment or scaling was needed. Years outside the main range were not deleted, but a year entered the trend test only with at least 100 Apparel records.
+
+In the cleaned population the classes are strongly imbalanced: 12,668 Summer (59.2\%), 7,716 Fall (36.1\%), 871 Winter (4.1\%) and 138 Spring records (0.6\%).
+
+\subsection{Exploratory analysis}
+The Apparel records describe mainly adult clothing: 11,348 items for men (53.0\%) and 8,623 for women (40.3\%), with 759 for boys, 567 for girls and 96 unisex items. Casual wear dominates (72.9\%), followed by ethnic wear (13.8\%), sportswear (7.5\%) and formal wear (5.5\%). T-shirts alone make up a third of the records. Blue, black and white together cover 44\% of the items. This composition matters for the later analysis, because a pooled result mostly describes casual clothing for adults. The smaller groups need their own estimates.
+
+Figure~\ref{fig:year} shows the pattern that shaped the rest of the design. The season mix changes sharply from one year to the next. In 2011, 67\% of Apparel items were labelled Fall; in 2012, 89\% were labelled Summer; in 2015, 85\% were labelled Winter. Real clothing demand does not move in this way. The pattern suggests that items were loaded in seasonal batches. The two largest years, 2011 and 2012, hold 85\% of the Apparel records, so the contrast between Fall and Summer in this dataset is largely a contrast between two years.
+
+This finding led to three modelling choices. The associations were re-estimated within single years. Every model was trained with and without the year. Finally, a separate test used years that were absent from training.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=.70\textwidth]{fig1_season_by_year.pdf}
+\caption{Share of each season label within a catalogue year, Apparel only. Each column adds to 100\%. The number below each year is its record count; years with fewer than 100 records are not shown. The dominant season changes from year to year, which points to batch loading.}
+\label{fig:year}
+\end{figure}
+
+\section{Methodology}
+\label{sec:method}
+Figure~\ref{fig:pipeline} shows the path from the raw file to the results. The threshold values in this section are defined in one configuration cell at the top of the notebook and were applied unchanged to every comparison.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, node distance=5mm and 5mm,
+ b/.style={draw=black!45, rounded corners=2pt, align=center, text width=3.45cm, minimum height=11mm, fill=black!3},
+ k/.style={b, fill=blue!8, draw=blue!50!black!60}, a/.style={-{Latex[length=2mm]}, draw=black!60}]
+\node[b](raw){Raw file\\44,446 records};
+\node[b, right=of raw](clean){Repair 22 rows,\\drop 7 incomplete};
+\node[b, right=of clean](ap){Apparel\\21,393 records\\15,370 name groups};
+\node[k, below=7mm of raw](as){RQ1--RQ3: association\\1\% rule, Cram\'er's V,\\residuals, strata};
+\node[k, right=of as](tr){RQ4: yearly trend\\quasi-binomial logistic\\regression, Holm};
+\node[k, right=of tr](sp){RQ5: grouped split\\80\% train / 20\% test\\five seeds};
+\node[b, below=7mm of sp](cv){Inside training only:\\encoding, rare levels,\\3-fold grouped tuning};
+\node[b, left=of cv](ev){Held-out test:\\macro-F1, errors,\\importance};
+\node[b, left=of ev](yr){Extra tests:\\unseen years, random split,\\whole catalogue};
+\draw[a](raw)--(clean);\draw[a](clean)--(ap);\draw[a](ap)--(sp);\draw[a](ap.south west)--(tr.north east);\draw[a](ap.south west)--(as.north east);
+\draw[a](sp)--(cv);\draw[a](cv)--(ev);\draw[a](ev)--(yr);
+\end{tikzpicture}
+\caption{Analysis pipeline from the raw file to the final evaluation. Blue boxes mark the three parts that answer the research questions.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Association between categorical fields (RQ1 and RQ2)}
+For each pair of fields a contingency table was built and Pearson's chi-square statistic was computed. With about 20,000 records almost any difference is statistically significant, so the p-value was reported only for completeness. The main result is Cram\'er's V, which ranges from 0 (no association) to 1 (perfect association). The bias-corrected form of Bergsma \cite{bergsma2013} was used, because the usual estimate is too large for tables with many rows. With $\phi^2=\chi^2/n$ for an $r\times c$ table,
+\begin{equation}
+\tilde V=\sqrt{\frac{\max\!\left(0,\ \phi^2-\frac{(r-1)(c-1)}{n-1}\right)}{\min(\tilde r,\tilde c)-1}},\qquad \tilde r=r-\frac{(r-1)^2}{n-1},\quad \tilde c=c-\frac{(c-1)^2}{n-1}.
+\end{equation}
+
+\textbf{Meaningful size.} An association was called meaningful if $\tilde V\geq 0.10$. For a table whose smaller side has four categories, as here, published guidance places a small effect at 0.06, a medium effect at 0.17 and a large effect at 0.29 \cite{kim2017}. The threshold of 0.10 lies between small and medium. An effect below it would change few labels in practice.
+
+\textbf{Uncertainty.} Intervals came from 1,000 bootstrap samples. Whole product-name groups were drawn, and not single records, because variants of one product are not independent. Resampling adds noise that raises V, so the bootstrap distribution was re-centred on the estimate before the 2.5\% and 97.5\% points were taken.
+
+\textbf{Driving cells.} V does not show where an association comes from. For observed count $O_{ij}$, expected count $E_{ij}$, row total $n_{i\cdot}$ and column total $n_{\cdot j}$, the adjusted residual is
+\begin{equation}
+z_{ij}=\frac{O_{ij}-E_{ij}}{\sqrt{E_{ij}\,(1-n_{i\cdot}/n)(1-n_{\cdot j}/n)}}.
+\end{equation}
+Cells with $|z_{ij}|\geq 3$ were treated as drivers. Some Spring cells have small expected counts, so each chi-square test was repeated with 2,000 random permutations.
+
+\subsection{Differences between subgroups (RQ3)}
+V was recomputed within each gender (men, women, boys, girls), each main usage (casual, ethnic, sports, formal) and the three years with the most records (2011, 2012, 2016). Within a subgroup, a colour or article type needed at least 20 records. Two subgroups were compared through the bootstrap interval of their difference in V; a difference was supported if the interval excluded zero. To remove the effect of year, a conditional V was also computed by adding the chi-square statistics of the separate years.
+
+\subsection{Colour trend over the years (RQ4)}
+For each of the 16 colours, a logistic regression modelled the share of the colour as a function of the year, from 2010 to 2017 (21,328 records). The result is an odds ratio per year. A standard model assumes that all records are independent. Colours in one year are chosen together, however, so yearly shares vary more than this model allows. The standard errors were therefore multiplied by $\sqrt{\hat\varphi}$, where $\hat\varphi$ is the Pearson over-dispersion (quasi-binomial model), and tested against a $t$ distribution with six degrees of freedom. The 16 p-values were corrected with the Holm procedure \cite{holm1979}. A trend was supported only if the corrected $p$ was below 0.05 and the odds ratio lay outside 0.91--1.10. A second model added article type and gender, to check whether a trend only reflected a change in the product mix.
+
+\subsection{Season prediction (RQ5)}
+\textbf{Task and features.} The task is to predict one of four seasons for an Apparel item. The features were gender, sub-category, article type, base colour and usage, with the year as an optional sixth feature. All are categorical and were one-hot encoded; levels with fewer than 20 training records were merged by the encoder. The product name was used only for grouping and never as a feature, because a name may contain a season word.
+
+\textbf{Models.} Two models were compared. Multinomial logistic regression is a transparent linear model and a strong reference for categorical data. The decision tree can capture interactions, such as a colour that is seasonal only for one article type, and its rules can be read by a catalogue team. Three baselines were added: the majority class, a random draw that follows the class shares, and a ``year lookup'' that returns the most common season of the item's year. The last baseline is important, because a model that does not beat it has learned nothing beyond Figure~\ref{fig:year}.
+
+More flexible models, such as boosted trees or neural networks, were not included. The research question asks what the fields contain and not which algorithm gives the highest score, and a label that a person must check is easier to accept when its reason can be shown.
+
+\textbf{Validation and leakage control.} In each of five repetitions, 20\% of the records were set aside as a test set before any fitting, with 4,279 test records each time. The split was stratified by season and grouped by product name, so the same name never appeared on both sides. Encoding, merging of rare levels and tuning were fitted on the training part only.
+
+\textbf{Tuning.} A grid search with three-fold grouped cross-validation on the training part maximised macro-F1. For logistic regression the grid covered the inverse regularisation strength $C\in\{0.1,1,10\}$; for the tree it covered the maximum depth $\{10,20,\text{none}\}$ and the minimum leaf size $\{1,5,20\}$. Both included balanced and unbalanced class weights.
+
+\textbf{Importance.} Permutation importance was measured on the test sets. One feature at a time was shuffled, the prediction was repeated, and the loss of macro-F1 was recorded. Each feature was shuffled five times per seed. This measure describes the whole fitted model and works in the same way for every feature, unlike the split counts of a tree, which favour fields with many levels. Sub-category and article type overlap, so shuffling one of them understates its value when the other remains.
+
+\textbf{Additional tests.} Three further experiments checked the conclusions. A purely random split showed how much the repeated names inflate the score. A temporal test trained on 2007--2012 and tested on 2,704 records from 2013--2019, after earlier records that shared a name with a later one were removed. Finally, the comparison was repeated on the whole catalogue.
+
+\section{Experimental setup}
+\label{sec:setup}
+The analysis ran on a standard two-core CPU machine without a GPU and took about eight minutes. The notebook also runs in Google Colab. The software was Python 3.13, pandas 3.0.5, NumPy 2.5.3, SciPy 1.18.1, scikit-learn 1.9.1 \cite{pedregosa2011}, statsmodels 0.15.0 and Matplotlib 3.11.2. The bootstrap and the permutation test used seed 42, and the five repeated splits used seeds 0 to 4. With an older library set (scikit-learn 1.6.1), which draws the grouped splits differently, the macro-F1 values changed by about 0.01.
+
+\textbf{Metrics.} The main metric was macro-F1, the plain average of the F1 scores of the four seasons. Opitz \cite{opitz2024} recommends stating what a metric is expected to show. Here every season should count equally, because a wrong Spring label is as harmful to a shopper as a wrong Summer label, although Spring is rare. Accuracy alone would hide this: always answering ``Summer'' is right 59\% of the time and useless. Accuracy and balanced accuracy were reported as secondary metrics.
+
+\textbf{Uncertainty.} Scores are given as mean $\pm$ standard deviation over the five seeds. Pairs of models were compared with the corrected resampled $t$-test \cite{nadeau2003}, which allows for the overlap between repeated training sets.
+
+\textbf{Code.} The notebook, the results and the source of this paper are available at \url{\RepoURL}.
+
+\section{Results}
+\label{sec:results}
+\subsection{RQ1 and RQ2: association with season}
+Table~\ref{tab:assoc} gives the effect sizes. Colour and season were associated with $\tilde V=0.066$ (95\% interval 0.055--0.079). The p-value was below $10^{-39}$, yet the whole interval lay under the threshold of 0.10. H1 was not supported. Article type and season were associated with $\tilde V=0.262$ (0.249--0.275), a medium effect and about four times the value for colour. H2 was supported. The permutation tests agreed with the chi-square tests ($p=0.0005$, the smallest value that 2,000 permutations allow). For comparison, the catalogue year alone had $\tilde V=0.576$ with season, more than twice the value for article type.
+
+The result did not depend on the cleaning rules. Removing exact repeated listings, removing Spring, or moving the rare-category rule to 0.5\% or 2\% left colour below 0.10 and article type between 0.24 and 0.32. In the whole catalogue both values were higher (0.166 and 0.617), because article type then also separates clothing from watches, shoes and perfume.
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Association with the season label. $\tilde V$ is the bias-corrected Cram\'er's V with a 95\% grouped bootstrap interval. The lower part repeats the analysis under other cleaning rules. Values of 0.10 or more are treated as meaningful.}
+\label{tab:assoc}
+\begin{tabular}{@{}lrrrcc@{}}
+\toprule
+Main analysis (Apparel) & $n$ & $\chi^2$ & d.f. & $\tilde V$ (95\% interval) & Meaningful\\
+\midrule
+Base colour (RQ1) & 19,963 & 305 & 45 & 0.066 (0.055--0.079) & No\\
+Article type (RQ2) & 19,617 & 4,103 & 51 & 0.262 (0.249--0.275) & Yes\\
+Catalogue year (context) & 21,393 & 21,304 & 30 & 0.576 (0.557--0.596) & Yes\\
+\midrule
+Robustness check & $n$ & & & $\tilde V$ colour & $\tilde V$ article type\\
+\midrule
+Exact repeated listings removed & 16,532 & & & 0.059 & 0.268\\
+Spring removed & 21,255 & & & 0.079 & 0.320\\
+Rare-category rule 0.5\% & 21,393 & & & 0.084 & 0.300\\
+Rare-category rule 2\% & 21,393 & & & 0.061 & 0.238\\
+Whole catalogue & 44,410 & & & 0.166 & 0.617\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:rescol} shows which colours drive the small association. Only 23\% of the cells reached $|z|\geq 3$. Pink was listed less often than expected in Fall ($z=-6.8$) and more often in Winter ($+6.1$). Purple was over-represented in Fall ($+6.6$), and yellow and white in Summer ($+5.4$ and $+4.9$). The shares behind these values are close to each other: 65\% of pink items and 59\% of black items were labelled Summer.
+
+Figure~\ref{fig:restype} shows much larger residuals for article type, where 54\% of the cells reached $|z|\geq 3$. Shirts ($+22.7$), sweatshirts ($+18.0$), sweaters ($+16.9$) and sarees ($+13.2$) were over-represented in Fall. Tops ($+12.4$) and innerwear vests ($+10.1$) leaned to Summer. The two largest Winter values belonged to bras ($+34.4$) and briefs ($+24.7$).
+
+\begin{figure}[!t]
+\centering\includegraphics[width=.56\textwidth]{fig2_resid_colour.pdf}
+\caption{Adjusted residuals for base colour by season, Apparel only. Record counts are in brackets. Blue cells hold more records than expected under independence and orange cells hold fewer; bold values reach the cut-off of 3.}
+\label{fig:rescol}
+\end{figure}
+\begin{figure}[!t]
+\centering\includegraphics[width=.56\textwidth]{fig3_resid_type.pdf}
+\caption{Adjusted residuals for article type by season, drawn on the same colour scale as Figure~\ref{fig:rescol}. Article types deviate far more from independence than colours do.}
+\label{fig:restype}
+\end{figure}
+
+\subsection{RQ3: gender, usage and year}
+Figure~\ref{fig:strata} gives the association inside each subgroup. Article type was more seasonal for women (0.312) than for men (0.214); the difference was 0.098 (0.074--0.123). It was also more seasonal for girls than for boys, by 0.176 (0.064--0.316). Compared with casual wear, the association was weaker in ethnic wear (difference $-0.122$, interval $-0.171$ to $-0.065$) and stronger in sportswear ($+0.094$, 0.010 to 0.166). Formal wear did not differ clearly from casual wear. H3 was supported for article type.
+
+Colour stayed near or below the threshold in almost every group. The value was higher for women (0.080) than for men (0.043), a difference of 0.037 (0.012--0.063), and lower in sportswear than in casual wear by 0.046 (0.008--0.088). Formal wear had the highest value, 0.132, but its interval was wide (0.076--0.194).
+
+Holding the year fixed did not remove the associations. The conditional V was 0.099 for colour and 0.281 for article type, slightly above the pooled values.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=.95\textwidth]{fig4_stratified_v.pdf}
+\caption{Bias-corrected Cram\'er's V between season and colour (left) or article type (right) in each subgroup. Lines are 95\% grouped bootstrap intervals, and the dashed line is the threshold of 0.10. The estimate for article type is above the threshold in every group except boys.}
+\label{fig:strata}
+\end{figure}
+
+\subsection{RQ4: colour trends}
+Figure~\ref{fig:trend} shows the yearly odds ratios. A naive logistic regression would have reported six colours as changing after the Holm correction. The over-dispersion was large, however: $\hat\varphi$ had a median of 6.8 and reached 32.1 for grey. After allowing for it, no colour passed both criteria, and H4 was not supported. Two colours came close. Green declined with an odds ratio of 0.83 per year (0.75--0.91) and blue with 0.88 (0.82--0.94), and both had a corrected $p$ of 0.053. After adjustment for article type and gender, both ratios moved closer to one, to 0.93. \ref{app:trend} lists all 16 colours.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=.64\textwidth]{fig5_year_trend.pdf}
+\caption{Change in the odds of each colour per catalogue year, 2010--2017. Lines are 95\% quasi-binomial intervals before the Holm correction, and the shaded band marks changes treated as negligible. No colour trend is supported after correction.}
+\label{fig:trend}
+\end{figure}
+
+\subsection{RQ5: season prediction}
+Table~\ref{tab:models} compares the models on held-out products. Without the year, the decision tree reached a macro-F1 of $0.390\pm0.010$ and logistic regression $0.375\pm0.011$, about twice the majority-class value of 0.186. Logistic regression exceeded the majority class by 0.189 (0.168--0.210, $p<0.001$). H5 was supported.
+
+Adding the year raised the tree to $0.651\pm0.026$ and logistic regression to $0.605\pm0.024$. The year lookup alone, with no product information, reached 0.562. The tree exceeded this rule by 0.089 (0.055--0.122, $p=0.002$) and logistic regression exceeded it by 0.043 (0.007--0.080, $p=0.030$). The tree scored higher than logistic regression in both settings, but the differences were not significant (0.045, $p=0.064$ with the year; 0.015, $p=0.084$ without it).
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Season prediction on held-out products, as mean $\pm$ standard deviation over five grouped splits. The unseen-year column is a single test on 2013--2019 after training on 2007--2012. The last column repeats the grouped evaluation on all 44,410 catalogue records with complete fields. A dash marks a rule that cannot be applied or was not evaluated.}
+\label{tab:models}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Apparel, grouped split} & Unseen years & Whole catalogue\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-5}\cmidrule(l){6-6}
+Model & Macro-F1 & Accuracy & Bal.\ acc. & Macro-F1 & Macro-F1\\
+\midrule
+Majority class & $0.186\pm0.000$ & $0.592\pm0.000$ & $0.250\pm0.000$ & 0.206 & $0.163\pm0.000$\\
+Stratified random & $0.249\pm0.008$ & $0.486\pm0.009$ & $0.249\pm0.008$ & -- & $0.252\pm0.005$\\
+Year lookup & $0.562\pm0.009$ & $0.789\pm0.003$ & $0.546\pm0.010$ & -- & $0.766\pm0.005$\\
+\addlinespace
+\multicolumn{6}{@{}l}{\emph{Product fields only}}\\
+Logistic regression & $0.375\pm0.011$ & $0.650\pm0.009$ & $0.356\pm0.009$ & 0.230 & $0.681\pm0.007$\\
+Decision tree & $0.390\pm0.010$ & $0.648\pm0.008$ & $0.367\pm0.007$ & 0.189 & $0.683\pm0.005$\\
+\addlinespace
+\multicolumn{6}{@{}l}{\emph{Product fields and year}}\\
+Logistic regression & $0.605\pm0.024$ & $0.801\pm0.006$ & $0.578\pm0.021$ & 0.011 & $0.831\pm0.003$\\
+Decision tree & $\mathbf{0.651\pm0.026}$ & $0.800\pm0.006$ & $0.618\pm0.034$ & 0.011 & $\mathbf{0.842\pm0.004}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Unseen years.} The gain from the year did not transfer. On 2013--2019, both models with the year fell to a macro-F1 of 0.011 and an accuracy of about 2\%. Without the year, logistic regression reached 0.230 and the tree 0.189, close to the majority class at 0.206.
+
+\textbf{Random split.} When records were split without regard to their names, macro-F1 was 0.656 for the tree and 0.611 for logistic regression. These values are only about 0.006 above the grouped results, so the repeated names caused little leakage in this dataset.
+
+\textbf{Importance and errors.} Figure~\ref{fig:errors} describes the tree with the year. Shuffling the year lowered macro-F1 by 0.387. Sub-category (0.106) and article type (0.085) followed, while colour contributed 0.025. Recall was 83\% for Summer, 79\% for Fall, 59\% for Winter and 27\% for Spring. By class, F1 was $0.837\pm0.004$, $0.758\pm0.010$, $0.695\pm0.028$ and $0.312\pm0.086$. The error rate was 32\% for items from 2011 and 9\% for items from 2012.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=.98\textwidth]{fig6_confusion_importance.pdf}
+\caption{Decision tree with the year feature on held-out products. (a) Confusion matrix over the five test sets; each row adds to 100\%, apart from rounding. (b) Drop in macro-F1 when one feature is shuffled, as mean and standard deviation over the five seeds.}
+\label{fig:errors}
+\end{figure}
+
+\textbf{Use with a confidence limit.} Logistic regression also returns a probability. If only predictions with a probability of at least 0.90 were accepted, 40\% of the test items could be filled in with 94\% accuracy. At 0.80 the figures were 60\% and 92\%, and with no limit 100\% and 80\%. A model trained on the whole catalogue was then applied to the 20 records with a missing season and a known year. It proposed Fall for 19 and Summer for 1, with probabilities between 0.49 and 0.59, so none would pass an automatic limit of 0.80.
+
+\section{Discussion}
+\label{sec:discussion}
+\subsection{Answer to the research objective}
+The fields of a catalogue record carry some information about its season, but less than intuition suggests, and the information is not where one expects it. Colour is the clearest case. With almost 20,000 records its p-value is essentially zero, and a report based on significance alone would have claimed a strong finding. The effect size shows the opposite: knowing the colour of an item hardly changes the expected season. A catalogue team should not use colour as a rule for checking season labels.
+
+Article type is more useful. Several drivers are easy to explain. Sweaters and sweatshirts belong to Fall, and tops and dresses to Summer. Others are not about weather. Bras and briefs are over-represented in Winter, although underwear has no season. The raw counts explain this result: of the 295 bras and briefs labelled Winter, 244 (83\%) belong to the year 2015, when most of the catalogue was labelled Winter. In 2016 and 2017 the same products were almost always labelled Summer. A large batch seems to have been loaded while the team was labelling a winter collection. The label therefore mixes two meanings: the weather for which an item is made, and the collection in which it was listed.
+
+The same reading explains the role of the year. The year had the strongest association with season of all the fields that we tested, and it was by far the most important feature of the tree. This does not mean that fashion in 2012 was summery. It means that the season field records when an item entered the system. Within the years that a model has seen, this regularity is real and helpful. Outside them it is worse than useless. In the temporal test, the later years were unknown to the encoder and were merged with the rare early years, whose few items were mostly labelled Fall. The models then predicted Fall for nearly everything, and only 2\% of the later items are Fall.
+
+\subsection{Subgroups}
+The difference between women's and men's clothing was the most precise subgroup result. Women's clothing includes more types with a clear season, such as tops, dresses and tunics, while men's clothing is dominated by T-shirts and shirts that are sold all year. Ethnic wear was less seasonal than casual wear, which is plausible for garments linked to occasions and not to weather. For children, the two groups are small and the intervals are wide, so the gap between boys and girls should be read as a direction and not as a precise size. The boys' group contains only four article types with enough records, and all four are mostly labelled Summer, which leaves little room for a seasonal pattern. Sportswear was the opposite case: jackets and sweatshirts were mostly labelled Fall and sports bras mostly Winter, while shorts leaned to Summer. These examples show that the strength of the association depends on the product range of a group as well as on the group itself. A filling rule should therefore be checked separately for each group, because a single accuracy value would hide these differences.
+
+The associations did not vanish when the year was held fixed, and article type had a similar value inside 2011, 2012 and 2016. The product does carry a modest seasonal signal of its own. This agrees with the prediction results, in which the product fields alone roughly doubled the macro-F1 of the majority class.
+
+\subsection{Comparison with earlier work}
+Our weak colour result may seem to contradict studies that found seasonal changes in colour preference \cite{schloss2017} and in purchases \cite{chu2025}. The two views are compatible. Those studies measured people, and this one measured a label assigned by a shop. A shop may offer many colours in every season while buyers choose differently among them. Our result only says that the label does not reflect this behaviour.
+
+The trend analysis points to a similar caution. Colours in magazines do change over time \cite{seiler2023}, and our naive model also found many ``trends''. Most of them disappeared once the variation between years was respected. Eight yearly values are few, and the catalogue changed its product mix at the same time. The decline of green and blue is a lead for further study, not a conclusion.
+
+For prediction, the pattern matches the warning of Kapoor and Narayanan \cite{kapoor2023}. Grouping by name, the form of leakage that we expected, made little difference. The larger risk was the year, which is a legitimate field but acts as a shortcut. An evaluation with a random split alone would have reported a macro-F1 of 0.66 and missed the failure on new years. Compared with the image-based systems in Table~\ref{tab:related}, our models are much simpler and use fewer inputs. We cannot claim that they are better, because those studies used other targets and data. An image could show fabric and sleeve length, and might improve the part of the label that concerns weather. It could not recover the part that depends on the loading date.
+
+\subsection{Why the statistical choices mattered}
+Three analysis decisions changed a conclusion, and each is relevant to other studies of large catalogues. First, the practical threshold reversed the answer to RQ1. Under a significance test, colour and season are associated beyond doubt; under the effect-size rule, the association is too weak to use. Second, the over-dispersion term reversed the answer to RQ4. The naive model treats 21,328 records as independent evidence, although only eight years were observed. It reported six changing colours, and none remained when the variation between years was taken into account. Third, macro-F1 changed the view of the models. With the year, both models and the year lookup had almost the same accuracy, between 79\% and 80\%. Macro-F1 separated them, because the gain of the tree came from the rare seasons, where the lookup rule fails. A study that reported p-values and accuracy alone would have described a strong colour effect, several trends and no benefit from the models. All three statements would have been misleading.
+
+\subsection{Error analysis}
+Most errors were confusions between Summer and Fall. They are concentrated in 2011, the one large year in which both seasons were common (67\% Fall and 32\% Summer). In 2012, when 89\% of the items were Summer, the error rate was below 10\%. The model is therefore accurate where the year already gives the answer and weak where a real decision is needed.
+
+Spring was the hardest class. It has 138 records, or about 28 in each test set, and its score varied widely between seeds. Part of the remaining error cannot be removed with these fields. Many records have identical values in every feature but different seasons. Even a rule that chose the most common season for each combination, and was judged on the same data, would reach an accuracy of only 83\%, close to the 80\% that the models achieved on new products. In addition, 574 of the 2,734 repeated product names carry more than one season label. Some of these are restocked items, and others may be labelling errors of the kind described by Northcutt et al.\ \cite{northcutt2021}. Better inputs and cleaner labels would help more than a more complex classifier.
+
+\subsection{Practical use}
+The results suggest a simple procedure for catalogue quality control. First, use the model only for years that already have labels. Second, accept predictions with a probability of at least 0.90 and send the others to a person; on our test data this would save 40\% of the manual work with about 6\% errors among the accepted items. Third, list products whose name carries conflicting seasons, since these are likely to need a correction. Fourth, label a sample by hand for each new collection and retrain. The 20 missing sports-shoe labels show why the limit matters: the model proposed Fall for almost all of them, but with low confidence, so a person should decide. A longer-term improvement would be to store the loading date and the intended season in two separate fields.
+
+\subsection{Limitations and threats to validity}
+\textbf{Construct validity.} The season field has no published definition. We inferred its relation to batch loading from the data and could not confirm it with the retailer.
+
+\textbf{Internal validity.} Year and season are so closely linked that their effects cannot be separated fully. The comparison within years reduces this problem but relies on fewer Spring and Winter items. The study is observational, so the associations are not causal.
+
+\textbf{Statistical conclusion validity.} Cells for Spring are small, and 11\% of the expected counts in the colour table were below 5; the permutation test gave the same decision. The trend test has only eight yearly values and therefore little power, so the absence of a supported trend does not prove that colours were stable. The threshold of 0.10 is a judgement. The decision for colour would change under a threshold of 0.06, and the decision for article type would not change under any threshold up to 0.24. The five test sets overlap, which the corrected test allows for only approximately. The subgroup intervals were not corrected for multiple comparisons.
+
+\textbf{External validity.} The data come from one Indian store, and most Apparel records are from 2011 and 2012. Seasons, climate and festivals differ in other markets, including Oman, so the numbers should not be transferred without a local check.
+
+\textbf{Label validity.} The models were judged against the labels in the file, which are themselves uncertain. A prediction that disagrees with a wrong label is counted as an error, so the true quality of the models may be slightly different from the reported values. No independent expert labels were available to measure this effect.
+
+\textbf{Scope.} Images, prices, sales and text descriptions were not used. We compared two interpretable models, as the research question required, and did not search for the highest possible score.
+
+\section{Conclusion}
+\label{sec:conclusion}
+This study measured how strongly colour and article type are associated with the season label in a public fashion catalogue, and whether a missing label can be filled in from the other fields. Colour had only a weak association with season ($\tilde V=0.066$), below the level that we consider meaningful. Article type had a clear one ($\tilde V=0.262$), stronger for women's than for men's clothing. No colour showed a supported trend over the years. On new products from known years, a decision tree reached a macro-F1 of $0.651\pm0.026$, against 0.562 for a simple year lookup and 0.186 for the majority class; it was not significantly better than logistic regression. On unseen years, the same approach failed.
+
+The main lesson is that the season label in this catalogue reflects when an item was listed more than what the item is. For practice, this means that automatic filling can support a catalogue team inside known collections, with a confidence limit and human review, but cannot replace labels for a new collection. For research, it shows that effect sizes and a test on unseen years can change the conclusion that p-values and a random split would suggest.
+
+Three steps should follow. The first is to add image or text features and test whether they improve prediction inside a single year, where the year cannot help. The second is to have experts relabel a sample of items with conflicting seasons, in order to estimate the true label-error rate. The third is to repeat the study on a catalogue from another market, such as a Gulf retailer, where the meaning of the seasons is different.
+
+\section*{Data availability}
+The dataset is available from its original page on Kaggle \cite{aggarwal2019}. It is not redistributed by the author.
+\section*{Code availability}
+The notebook, the requirements file, all result tables and the source of this paper are available at \url{\RepoURL}, release v1.0.
+\section*{Author contributions (CRediT)}
+\StudentName: conceptualization, methodology, software, formal analysis, visualization, writing -- original draft, writing -- review and editing.
+\section*{Declaration of generative AI use}
+Claude (Anthropic) was used to help write and run the analysis code, to prepare figures, to search for literature, and to draft and edit the text of this manuscript. The author reviewed and edited the content and takes full responsibility for it.
+\section*{Conflict of interest}
+The author declares no conflict of interest.
+\section*{Funding}
+This research received no external funding.
+\section*{Acknowledgements}
+The author thanks Dr.\ Hamza Zidoum for his detailed feedback on the project proposal.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\appendix
+\section{Yearly trend for every colour}
+\label{app:trend}
+This appendix reports the full results behind Figure~\ref{fig:trend}.
+\input{trend_table}
+\end{document}

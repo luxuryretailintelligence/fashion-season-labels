@@ -1,0 +1,156 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{swaminathan2024}
+K.~Swaminathan, R.~Venkitasubramony, Demand forecasting for fashion products: A
+  systematic review, International Journal of Forecasting 40~(1) (2024)
+  247--267.
+
+\bibitem{anitha2025}
+S.~Anitha, R.~Neelakandan, Demand forecasting new fashion products: A review
+  paper, Journal of Forecasting 44~(2) (2025) 270--280.
+\newblock \href {https://doi.org/10.1002/for.3192}
+  {\path{doi:10.1002/for.3192}}.
+
+\bibitem{cardoso2018}
+{\^A}.~Cardoso, F.~Daolio, S.~Vargas, Product characterisation towards
+  personalisation: Learning attributes from unstructured data to recommend
+  fashion products, in: Proceedings of the 24th ACM SIGKDD International
+  Conference on Knowledge Discovery and Data Mining, 2018, pp. 80--89.
+
+\bibitem{delacomble2022}
+A.~{De la Comble}, A.~Dutt, P.~Montalvo, A.~Salah, Multi-modal attribute
+  extraction for e-commerce, arXiv preprint arXiv:2203.03441 (2022).
+
+\bibitem{gong2024}
+J.~Gong, H.~Eldardiry, Multi-label zero-shot product attribute-value
+  extraction, in: Proceedings of the ACM Web Conference 2024, 2024.
+
+\bibitem{schloss2017}
+K.~B. Schloss, R.~Nelson, L.~Parker, I.~A. Heck, S.~E. Palmer, Seasonal
+  variations in color preference, Cognitive Science 41~(6) (2017) 1589--1612.
+\newblock \href {https://doi.org/10.1111/cogs.12429}
+  {\path{doi:10.1111/cogs.12429}}.
+
+\bibitem{chu2025}
+Y.~Chu, H.~Wang, C.~Liu, Beneath the colorness skies: Does weather influence
+  consumer color preference?, Journal of Retailing and Consumer Services 82
+  (2025) 104154.
+\newblock \href {https://doi.org/10.1016/j.jretconser.2024.104154}
+  {\path{doi:10.1016/j.jretconser.2024.104154}}.
+
+\bibitem{arslan2019}
+H.~S. Arslan, K.~Sirts, M.~Fishel, G.~Anbarjafari, Multimodal sequential
+  fashion attribute prediction, Information 10~(10) (2019) 308.
+
+\bibitem{parekh2021}
+V.~Parekh, K.~Shaik, S.~Biswas, M.~Chelliah, Fine-grained visual attribute
+  extraction from fashion wear, in: Proceedings of the IEEE/CVF Conference on
+  Computer Vision and Pattern Recognition Workshops, 2021.
+
+\bibitem{parekh2023}
+V.~Parekh, K.~Shaik, Multi-scale feature based fashion attribute extraction
+  using multi-task learning for e-commerce applications, in: Proceedings of the
+  18th International Joint Conference on Computer Vision, Imaging and Computer
+  Graphics Theory and Applications, 2023.
+\newblock \href {https://doi.org/10.5220/0011686700003417}
+  {\path{doi:10.5220/0011686700003417}}.
+
+\bibitem{cheng2021}
+W.-H. Cheng, S.~Song, C.-Y. Chen, S.~C. Hidayati, J.~Liu, Fashion meets
+  computer vision: A survey, ACM Computing Surveys 54~(4) (2021) 1--41.
+\newblock \href {https://doi.org/10.1145/3447239} {\path{doi:10.1145/3447239}}.
+
+\bibitem{seiler2023}
+J.~P.-H. Seiler, S.~Rumpel, Modeling fashion as an emergent collective behavior
+  of bored individuals, Scientific Reports 13 (2023) 20480.
+\newblock \href {https://doi.org/10.1038/s41598-023-47749-7}
+  {\path{doi:10.1038/s41598-023-47749-7}}.
+
+\bibitem{zhao2024}
+L.~Zhao, M.~Li, P.~Sun, Neo-fashion: A data-driven fashion trend forecasting
+  system using catwalk analysis, Clothing and Textiles Research Journal 42~(1)
+  (2024) 19--34.
+
+\bibitem{lai2024}
+P.~Lai, S.~Westland, S.~A. Booth, Pixel-based object recognition in fashion
+  images to generate colour palettes, International Journal of Fashion Design,
+  Technology and Education 17~(1) (2024) 108--114.
+\newblock \href {https://doi.org/10.1080/17543266.2023.2250820}
+  {\path{doi:10.1080/17543266.2023.2250820}}.
+
+\bibitem{oh2024}
+J.~Oh, Classification and regression tree approach for the prediction of the
+  seasonal apparel market: focused on weather factors, Journal of Fashion
+  Marketing and Management 28~(5) (2024) 893--910.
+\newblock \href {https://doi.org/10.1108/JFMM-12-2022-0266}
+  {\path{doi:10.1108/JFMM-12-2022-0266}}.
+
+\bibitem{avogaro2025}
+A.~Avogaro, L.~Capogrosso, A.~Toaiari, F.~Fummi, M.~Cristani, New fashion
+  products performance forecasting: A survey on evolutions, models and emerging
+  trends, arXiv preprint arXiv:2501.10324 (2025).
+
+\bibitem{kapoor2023}
+S.~Kapoor, A.~Narayanan, Leakage and the reproducibility crisis in
+  machine-learning-based science, Patterns 4~(9) (2023) 100804.
+\newblock \href {https://doi.org/10.1016/j.patter.2023.100804}
+  {\path{doi:10.1016/j.patter.2023.100804}}.
+
+\bibitem{opitz2024}
+J.~Opitz, A closer look at classification evaluation metrics and a critical
+  reflection of common evaluation practice, Transactions of the Association for
+  Computational Linguistics 12 (2024) 820--836.
+\newblock \href {https://doi.org/10.1162/tacl_a_00675}
+  {\path{doi:10.1162/tacl_a_00675}}.
+
+\bibitem{northcutt2021}
+C.~Northcutt, L.~Jiang, I.~Chuang, Confident learning: Estimating uncertainty
+  in dataset labels, Journal of Artificial Intelligence Research 70 (2021)
+  1373--1411.
+\newblock \href {https://doi.org/10.1613/jair.1.12125}
+  {\path{doi:10.1613/jair.1.12125}}.
+
+\bibitem{li2020}
+F.~Li, S.~Kant, S.~Araki, S.~Bangera, S.~S. Shukla, Neural networks for fashion
+  image classification and visual search, arXiv preprint arXiv:2005.08170
+  (2020).
+
+\bibitem{aggarwal2019}
+P.~Aggarwal,
+  \href{https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-dataset}{Fashion
+  product images dataset}, Kaggle, accessed December 2026 (2019).
+\newline\urlprefix\url{https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-dataset}
+
+\bibitem{bergsma2013}
+W.~Bergsma, A bias-correction for {Cram{\'e}r's} {V} and {Tschuprow's} {T},
+  Journal of the Korean Statistical Society 42~(3) (2013) 323--328.
+\newblock \href {https://doi.org/10.1016/j.jkss.2012.10.002}
+  {\path{doi:10.1016/j.jkss.2012.10.002}}.
+
+\bibitem{kim2017}
+H.-Y. Kim, Statistical notes for clinical researchers: Chi-squared test and
+  {Fisher's} exact test, Restorative Dentistry \& Endodontics 42~(2) (2017)
+  152--155.
+\newblock \href {https://doi.org/10.5395/rde.2017.42.2.152}
+  {\path{doi:10.5395/rde.2017.42.2.152}}.
+
+\bibitem{holm1979}
+S.~Holm, A simple sequentially rejective multiple test procedure, Scandinavian
+  Journal of Statistics 6~(2) (1979) 65--70.
+
+\bibitem{pedregosa2011}
+F.~Pedregosa, et~al., Scikit-learn: Machine learning in {Python}, Journal of
+  Machine Learning Research 12 (2011) 2825--2830.
+
+\bibitem{nadeau2003}
+C.~Nadeau, Y.~Bengio, Inference for the generalization error, Machine Learning
+  52 (2003) 239--281.
+\newblock \href {https://doi.org/10.1023/A:1024068626366}
+  {\path{doi:10.1023/A:1024068626366}}.
+
+\end{thebibliography}
