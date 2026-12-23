@@ -11,7 +11,7 @@
 \journal{Electronic Commerce Research and Applications}
 \begin{document}
 \begin{frontmatter}
-\title{How seasonal are fashion catalogue labels? Colour, article type and season prediction in 44,446 product records\tnoteref{t1}}
+\title{How seasonal are fashion catalogue labels? Effect sizes and leakage-controlled season prediction on 44,446 product records\tnoteref{t1}}
 \tnotetext[t1]{Prepared for submission to: Electronic Commerce Research and Applications. COMP6601 Final Project Report, instructor Dr. Hamza Zidoum.}
 \author{\StudentName\corref{cor1}}
 \ead{\StudentEmail}
@@ -20,6 +20,14 @@
 \begin{abstract}
 Online fashion shops use a season label to sort, filter and promote products, so a missing or wrong label hides an item from shoppers. Little is known about how much the other catalogue fields say about this label, or whether the label itself is stable over time. This study analysed the public Fashion Product Images catalogue, which holds 44,446 records, and focused on 21,393 Apparel items. Associations were measured with the bias-corrected Cram\'er's V and adjusted residuals, yearly colour trends with over-dispersed logistic regression, and season prediction with a decision tree and a multinomial logistic regression. Products that share a name were never split between training and test data. Colour was only weakly associated with season ($V=0.07$), below the practical threshold of 0.10, although the p-value was close to zero. Article type was clearly associated ($V=0.26$), and more strongly for women than for men. No colour trend survived correction for multiple tests. Without the catalogue year, the decision tree reached a macro-F1 of $0.390\pm0.010$, against 0.186 for the majority class. Adding the year raised it to $0.651\pm0.026$, but this gain disappeared on unseen years. The season label therefore follows the cataloguing year more closely than the product. Automatic filling is useful within known years and with human review of uncertain cases, but such a model should not be trusted on a new collection without new labels.
 \end{abstract}
+\begin{highlights}
+\item Colour is only weakly linked to the season label of clothing (V = 0.07).
+\item Article type is clearly linked to season, more for women than for men.
+\item The season label follows the catalogue year more than the product itself.
+\item No colour trend over the years survives correction for multiple tests.
+\item Season prediction works within known years but fails on unseen years.
+\end{highlights}
+
 \begin{keyword}
 e-commerce metadata \sep data quality \sep Cram\'er's V \sep label imputation \sep macro-F1 \sep data leakage
 \end{keyword}
@@ -99,7 +107,7 @@ Oh \cite{oh2024} & Search and weather data, 2008--2020 & Decision tree & Importa
 \section{Data}
 \label{sec:data}
 \subsection{Source and content}
-The data are the metadata file \texttt{styles.csv} of the Fashion Product Images Dataset, published on Kaggle by Aggarwal \cite{aggarwal2019} and accessed in December 2026. It describes products of an Indian online fashion store. Each row is one product with ten fields: an identifier, gender, master category, sub-category, article type, base colour, season, year, usage and display name. Only this table was used; the product images were not needed. The repository does not redistribute the file, and its README explains how to obtain it from the original page under the terms given there. The data describe products and contain no personal information, so ethics approval was not required.
+The data are the metadata file \texttt{styles.csv} of the Fashion Product Images Dataset, published on Kaggle by Aggarwal \cite{aggarwal2019} and accessed in December 2026. It describes products of an Indian online fashion store. Each row is one product with ten fields: an identifier, gender, master category, sub-category, article type, base colour, season, year, usage and display name. Only this table was used; the product images were not needed. Public mirrors of the dataset list it under the MIT licence, which allows research use. The repository nevertheless does not redistribute the file, and its README explains how to obtain it from the original Kaggle page. The data describe products and contain no personal information, so ethics approval was not required.
 
 \subsection{Size, range and missing values}
 The file contains 44,446 records. A default CSV reader returns fewer, because 22 product names contain an unquoted comma. Li et al.\ \cite{li2020} reported 44,424 rows, which is exactly this difference. We re-joined the broken names and lost no record. All identifiers are unique. The catalogue has 46 colours, 143 article types and years from 2007 to 2019.
@@ -199,9 +207,9 @@ More flexible models, such as boosted trees or neural networks, were not include
 
 \section{Experimental setup}
 \label{sec:setup}
-The analysis ran on a standard two-core CPU machine without a GPU and took about eight minutes. The notebook also runs in Google Colab. The software was Python 3.13, pandas 3.0.5, NumPy 2.5.3, SciPy 1.18.1, scikit-learn 1.9.1 \cite{pedregosa2011}, statsmodels 0.15.0 and Matplotlib 3.11.2. The bootstrap and the permutation test used seed 42, and the five repeated splits used seeds 0 to 4. With an older library set (scikit-learn 1.6.1), which draws the grouped splits differently, the macro-F1 values changed by about 0.01.
+The analysis ran on a standard two-core CPU machine without a GPU and took about eight minutes; most of this time was spent on the grid searches of RQ5 and the 1,000 bootstrap samples of RQ3. No step needs a GPU, so the notebook also runs on the free tier of Google Colab, where it asks for the data file and installs any missing package. All thresholds and seeds are defined in one configuration cell at the top of the notebook, and every value quoted in this paper is written to a single file, \texttt{results/results.json}, so a reader can check each number without rerunning the analysis. The software was Python 3.13, pandas 3.0.5, NumPy 2.5.3, SciPy 1.18.1, scikit-learn 1.9.1 \cite{pedregosa2011}, statsmodels 0.15.0 and Matplotlib 3.11.2. The bootstrap and the permutation test used seed 42, and the five repeated splits used seeds 0 to 4. With an older library set (scikit-learn 1.6.1), which draws the grouped splits differently, the macro-F1 values changed by about 0.01.
 
-\textbf{Metrics.} The main metric was macro-F1, the plain average of the F1 scores of the four seasons. Opitz \cite{opitz2024} recommends stating what a metric is expected to show. Here every season should count equally, because a wrong Spring label is as harmful to a shopper as a wrong Summer label, although Spring is rare. Accuracy alone would hide this: always answering ``Summer'' is right 59\% of the time and useless. Accuracy and balanced accuracy were reported as secondary metrics.
+\textbf{Metrics.} The main metric was macro-F1, the plain average of the F1 scores of the four seasons. Opitz \cite{opitz2024} recommends stating what a metric is expected to show. Here every season should count equally, because a wrong Spring label is as harmful to a shopper as a wrong Summer label, although Spring is rare. Accuracy alone would hide this: always answering ``Summer'' is right 59\% of the time and useless. Accuracy and balanced accuracy were reported as secondary metrics. Balanced accuracy is the average recall over the four seasons, and it shows whether a model finds the rare seasons at all. For the association analysis the metric was the bias-corrected Cram\'er's V, because it is comparable between tables of different sizes, and for the trend analysis it was the odds ratio per year, because it states the size and the direction of a change in one number.
 
 \textbf{Uncertainty.} Scores are given as mean $\pm$ standard deviation over the five seeds. Pairs of models were compared with the corrected resampled $t$-test \cite{nadeau2003}, which allows for the overlap between repeated training sets.
 
@@ -374,7 +382,7 @@ Three steps should follow. The first is to add image or text features and test w
 \section*{Data availability}
 The dataset is available from its original page on Kaggle \cite{aggarwal2019}. It is not redistributed by the author.
 \section*{Code availability}
-The notebook, the requirements file, all result tables and the source of this paper are available at \url{\RepoURL}, release v1.0.
+The notebook, the requirements file, all result tables and the source of this paper are available at \url{\RepoURL}, release v1.1.
 \section*{Author contributions (CRediT)}
 \StudentName: conceptualization, methodology, software, formal analysis, visualization, writing -- original draft, writing -- review and editing.
 \section*{Declaration of generative AI use}
